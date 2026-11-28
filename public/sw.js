@@ -1,4 +1,4 @@
-const CACHE = 'tgc-v1';
+const CACHE = 'tgc-v4';
 const ASSETS = ['/', '/index.html', '/manifest.json', '/socket.io/socket.io.js'];
 
 self.addEventListener('install', e => {
