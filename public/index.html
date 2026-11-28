@@ -3,1059 +3,364 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-<meta name="theme-color" content="#3390ec">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0f1419">
 <link rel="manifest" href="/manifest.json">
-<title>Game + TG Chat + E2E</title>
+<title>Chat & Game</title>
 <style>
-:root{--bg:#0f1419;--panel:#17212b;--panel2:#202b36;--text:#e6e6e6;--text2:#7d8b99;--accent:#3390ec;--msg-other:#1c2733;--msg-me:#2b5278;--border:#0c1014;--mention:#ffcc00}
-.light{--bg:#f2f5f8;--panel:#fff;--panel2:#f0f3f6;--text:#101418;--text2:#708499;--msg-other:#fff;--msg-me:#d7ebff;--border:#e0e6ec;--mention:#b78600}
-*{box-sizing:border-box}html,body{margin:0;height:100%}
-body{background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,sans-serif}
-#loginOverlay{position:fixed;inset:0;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;z-index:200}
-#loginOverlay.hidden{display:none}
-#loginForm{background:var(--panel);padding:24px;border-radius:12px;display:flex;flex-direction:column;gap:12px;width:340px}
-#loginForm h2{margin:0 0 8px;font-size:18px}
-#loginForm input{padding:10px 12px;border-radius:8px;border:1px solid var(--border);background:var(--panel2);color:var(--text);outline:none;font-size:16px}
-#loginForm button{padding:10px;border-radius:8px;border:none;background:var(--accent);color:#fff;cursor:pointer;font-size:14px}
-#loginForm label{display:flex;align-items:center;gap:6px;color:var(--text2);font-size:12px;cursor:pointer}
-#loginForm .hint{font-size:12px;color:var(--text2)}
-#app{display:flex;gap:12px;padding:12px;height:100vh;height:100dvh}
-#left{display:flex;flex-direction:column;gap:8px;flex:1;min-width:0}
-canvas{background:#222;border-radius:10px;align-self:flex-start;max-width:100%}
-#videoGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;background:var(--panel);border-radius:10px;padding:8px;max-height:340px;overflow:auto}
-#videoGrid .tile{position:relative;border-radius:8px;overflow:hidden;background:#000;aspect-ratio:4/3}
-#videoGrid video{width:100%;height:100%;object-fit:cover}
-#videoGrid .label{position:absolute;bottom:4px;left:6px;background:rgba(0,0,0,.6);color:#fff;padding:1px 6px;border-radius:4px;font-size:11px}
-#callControls{display:flex;gap:6px;flex-wrap:wrap}
-#callControls button{padding:6px 10px;border-radius:6px;border:none;cursor:pointer;background:var(--panel2);color:var(--text);font-size:13px}
-#callControls button:disabled{opacity:.5;cursor:not-allowed}
-#callControls button.active{background:var(--accent) !important;color:#fff !important}
-#btnHangupAll{background:#e74c3c !important;color:#fff !important}
-#chatPanel{width:400px;display:flex;flex-direction:column;background:var(--panel);border-radius:10px;overflow:hidden;position:relative}
-#chatPanel.dragover::after{content:'📎 Отпустите, чтобы отправить';position:absolute;inset:0;background:rgba(51,144,236,.15);border:2px dashed var(--accent);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--accent);z-index:50;pointer-events:none}
-#chatHeader{display:flex;align-items:center;gap:6px;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--border)}
-#roomLabel{font-size:12px;color:var(--text2);padding:3px 8px;background:var(--panel);border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:90px}
-#e2eBadge{font-size:11px;padding:2px 6px;border-radius:4px;background:#2ecc71;color:#fff;cursor:help;white-space:nowrap}
-#e2eBadge.off{background:#e74c3c}
-#nameForm{display:flex;flex:1;gap:4px}
-#nameInput{flex:1;padding:5px 8px;border-radius:6px;border:1px solid var(--border);background:var(--panel);color:var(--text);font-size:13px;outline:none;min-width:0}
-#nameForm button{padding:4px 10px;border-radius:6px;border:none;background:#2ecc71;color:#fff;cursor:pointer;font-size:13px}
-#chatHeader>div>button{background:transparent;border:none;color:var(--text);font-size:18px;cursor:pointer;padding:4px 8px;border-radius:6px}
-#chatHeader>div>button:hover{background:rgba(255,255,255,.06)}
-#usersPanel{position:absolute;top:49px;right:0;bottom:0;width:260px;background:var(--panel);border-left:1px solid var(--border);overflow-y:auto;z-index:5}
-#usersPanel.hidden{display:none}
-.userRow{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--border);cursor:pointer}
-.userRow:hover{background:var(--panel2)}
-.userRow.dm-active{background:rgba(51,144,236,.15)}
-.avatar{width:30px;height:30px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:13px;overflow:hidden;position:relative}
-.avatar img{width:100%;height:100%;object-fit:cover}
-.userName{flex:1;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.onlineDot{width:8px;height:8px;border-radius:50%;background:#4caf50;flex-shrink:0}
-.callBtn{background:transparent;border:none;font-size:15px;cursor:pointer;color:var(--text);padding:3px 5px;border-radius:4px}
-#dmBar{display:flex;align-items:center;gap:6px;padding:6px 12px;background:rgba(51,144,236,.15);border-top:1px solid var(--border);font-size:12px}
-#dmBar.hidden{display:none}
-#dmBar button{background:transparent;border:none;color:var(--text2);font-size:16px;cursor:pointer;margin-left:auto}
-#messages{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
-.msg{max-width:85%;padding:6px 10px;border-radius:12px;position:relative;cursor:pointer;word-wrap:break-word;animation:pop .15s ease}
-@keyframes pop{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
-.msg.other{background:var(--msg-other);align-self:flex-start;border-bottom-left-radius:4px}
-.msg.me{background:var(--msg-me);align-self:flex-end;border-bottom-right-radius:4px}
-.msg.dm{border:1px solid var(--accent)}
-.msg .author{font-size:12px;font-weight:600;margin-bottom:2px;display:flex;align-items:center;gap:4px}
-.msg .author img{width:16px;height:16px;border-radius:50%}
-.msg .body{font-size:14px;white-space:pre-wrap;word-break:break-word}
-.msg .body img{display:block;max-width:100%;max-height:300px;border-radius:8px;margin:2px 0;cursor:pointer}
-.msg .body a.file{display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none;font-weight:500;padding:4px 8px;background:rgba(51,144,236,.1);border-radius:6px;margin:2px 0}
-.msg .body .locked{font-style:italic;color:var(--text2);font-size:13px}
-.msg .body .mention{color:var(--mention);font-weight:600;background:rgba(255,204,0,.1);padding:0 3px;border-radius:3px}
-.msg .meta{font-size:10px;color:var(--text2);margin-top:2px;display:flex;gap:4px;justify-content:flex-end;align-items:center}
-.msg .dm-tag{margin-left:4px;background:rgba(51,144,236,.7);color:#fff;padding:0 4px;border-radius:3px;font-size:9px;font-weight:600;vertical-align:middle}
-.msg .replyRef{font-size:11px;padding:3px 8px;margin-bottom:4px;border-left:3px solid var(--accent);background:rgba(255,255,255,.05);border-radius:4px;color:var(--text2);cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.msg.deleted .body{font-style:italic;color:var(--text2)}
-.msg audio{max-width:220px;margin-top:2px}
-.reactions{display:flex;gap:4px;flex-wrap:wrap;margin-top:4px}
-.reaction{background:rgba(51,144,236,.2);border:1px solid rgba(51,144,236,.4);border-radius:10px;padding:1px 6px;font-size:12px;cursor:pointer;color:var(--text)}
-.reaction.mine{background:rgba(51,144,236,.5)}
-#typingIndicator{padding:0 14px 4px;font-size:12px;color:var(--text2);min-height:16px}
-#replyBar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel2);border-top:1px solid var(--border)}
-#replyBar.hidden{display:none}
-#replyBar .replyContent{flex:1;font-size:12px;color:var(--text2);padding-left:8px;border-left:3px solid var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#replyBar button{background:transparent;border:none;color:var(--text2);font-size:18px;cursor:pointer}
-#inputRow{display:flex;align-items:center;gap:4px;padding:8px 12px;border-top:1px solid var(--border);background:var(--panel2)}
-#inputRow button{background:transparent;border:none;color:var(--text2);font-size:19px;cursor:pointer;padding:4px;border-radius:6px;flex-shrink:0}
-#chatInput{flex:1;padding:8px 12px;border-radius:18px;border:none;background:var(--panel);color:var(--text);outline:none;font-size:16px;min-width:0}
-#emojiPicker{position:absolute;bottom:56px;left:8px;right:8px;max-height:180px;overflow-y:auto;background:var(--panel2);border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(10,1fr);gap:4px;box-shadow:0 4px 12px rgba(0,0,0,.3);z-index:10}
-#emojiPicker.hidden{display:none}
-#emojiPicker span{cursor:pointer;font-size:18px;text-align:center;padding:2px;border-radius:4px}
-#contextMenu{position:fixed;background:var(--panel2);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.4);padding:4px;z-index:100;display:flex;flex-direction:column;min-width:160px}
-#contextMenu.hidden{display:none}
-#contextMenu button{background:transparent;border:none;color:var(--text);padding:6px 12px;text-align:left;cursor:pointer;border-radius:4px;font-size:13px}
-#contextMenu button.danger{color:#e74c3c}
-#reactionPicker{position:fixed;background:var(--panel2);border-radius:20px;box-shadow:0 4px 16px rgba(0,0,0,.4);padding:4px 8px;z-index:100;display:flex;gap:4px}
-#reactionPicker.hidden{display:none}
-#reactionPicker span{cursor:pointer;font-size:20px;padding:2px 4px;border-radius:50%}
-#incomingCall{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--panel);border-radius:12px;padding:16px 20px;box-shadow:0 8px 32px rgba(0,0,0,.6);z-index:300;text-align:center;animation:pulse 1s ease-in-out infinite alternate}
-@keyframes pulse{from{box-shadow:0 8px 32px rgba(51,144,236,.3)}to{box-shadow:0 8px 32px rgba(51,144,236,.8)}}
-#incomingCall.hidden{display:none}
-#incomingCall .name{font-weight:600;margin-bottom:10px}
-#incomingCall .btns{display:flex;gap:8px}
-#incomingCall button{padding:8px 16px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600}
-#acceptCall{background:#2ecc71;color:#fff}
-#declineCall{background:#e74c3c;color:#fff}
-#pttBar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--panel2);border-top:1px solid var(--border)}
-#pttBtn{padding:8px 16px;border-radius:8px;border:none;background:#3498db;color:#fff;cursor:pointer;font-size:14px;font-weight:600;user-select:none;touch-action:none}
-#pttBtn.talking{background:#e74c3c;animation:pulseBtn .8s ease-in-out infinite alternate}
-@keyframes pulseBtn{from{box-shadow:0 0 0 0 rgba(231,76,60,.7)}to{box-shadow:0 0 0 8px rgba(231,76,60,0)}}
-#shareNotice{position:fixed;top:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#fff;padding:8px 16px;border-radius:8px;z-index:250;font-size:13px}
-#shareNotice.hidden{display:none}
-#joystick{position:fixed;left:max(20px,calc(20px + env(safe-area-inset-left)));bottom:max(20px,calc(20px + env(safe-area-inset-bottom)));width:130px;height:130px;border-radius:50%;background:rgba(51,144,236,.12);border:2px solid rgba(51,144,236,.35);display:none;touch-action:none;z-index:80}
-#joystick.active{display:block}
-#joystickKnob{position:absolute;top:50%;left:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:rgba(51,144,236,.7);box-shadow:0 2px 8px rgba(0,0,0,.4);pointer-events:none;transition:transform .05s linear}
-@media(max-width:860px){
-  #app{flex-direction:column;height:100dvh;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));gap:6px}
-  #left{flex-shrink:0;max-height:45vh;overflow-y:auto;gap:4px}
-  canvas{width:100%;height:auto;max-height:32vh;object-fit:contain;touch-action:none}
-  #videoGrid{max-height:160px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
-  #callControls button,#pttBtn{padding:8px 10px;font-size:13px;min-height:40px;flex:1 0 auto}
-  #chatPanel{width:100%;flex:1;min-height:0}
-  #chatHeader{padding:6px 10px;gap:4px}
-  #inputRow{padding:6px 8px;gap:2px}
-  #inputRow button{min-width:40px;min-height:40px;font-size:18px !important}
-  #btnSend{background:var(--accent) !important;color:#fff !important;border-radius:50% !important;width:44px;height:44px;flex-shrink:0}
-  #usersPanel{position:fixed;top:auto;right:0;left:0;bottom:0;height:60vh;width:100%;border-left:none;border-top:1px solid var(--border);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.5);z-index:90;padding-bottom:env(safe-area-inset-bottom)}
-  .userRow{padding:12px 14px;min-height:52px}
-  .avatar{width:38px;height:38px;font-size:15px}
-  .callBtn{min-width:40px;min-height:40px;font-size:18px !important}
-  .msg{max-width:88%;font-size:15px}
-  .msg .body{font-size:15px}
-}
+:root{--bg:#0f1419;--panel:#17212b;--panel2:#202b36;--text:#e6e6e6;--text2:#7d8b99;--accent:#3390ec;--msg-other:#1c2733;--msg-me:#2b5278;--border:#1c2733}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);}
+
+#loginOverlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:999;}
+#loginForm{width:100%;max-width:320px;padding:20px;display:flex;flex-direction:column;gap:16px;}
+#loginForm input{width:100%;padding:14px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);outline:none;font-size:16px;}
+#loginForm button{padding:14px;border-radius:10px;border:none;background:var(--accent);color:#fff;font-size:16px;font-weight:600;cursor:pointer;}
+#loginForm label{display:flex;align-items:center;gap:8px;color:var(--text2);font-size:14px;}
+
+#app{display:flex;flex-direction:column;height:100dvh;display:none;}
+#app.active{display:flex;}
+
+#tabs{display:flex;justify-content:space-around;padding:10px 0;background:var(--bg);border-bottom:1px solid var(--border);}
+#tabs button{background:none;border:none;color:var(--text2);font-size:14px;font-weight:600;padding:8px 16px;cursor:pointer;border-radius:8px;transition:.2s;}
+#tabs button.active{color:var(--text);background:var(--panel);}
+
+.tab-content{display:none;flex:1;overflow:hidden;flex-direction:column;position:relative;}
+.tab-content.active{display:flex;}
+
+/* ИГРА */
+#gameTab{background:#111;align-items:center;justify-content:center;}
+#scoreboard{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);padding:8px 12px;border-radius:8px;z-index:10;font-size:13px;color:#fff;border:1px solid rgba(255,255,255,.1);}
+#scoreboard div{margin-bottom:4px;}
+canvas{max-width:100%;max-height:100%;object-fit:contain;touch-action:none;}
+#joystick{position:absolute;left:20px;bottom:20px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);display:none;touch-action:none;z-index:10;}
+#joystick.active{display:block;}
+#joystickKnob{position:absolute;top:50%;left:50%;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.3);pointer-events:none;}
+
+/* ЧАТ */
+#chatTab{background:var(--bg);}
+#chatHeader{display:flex;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border);font-size:13px;color:var(--text2);}
+#messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;}
+.msg{max-width:85%;padding:8px 12px;border-radius:14px;font-size:15px;line-height:1.4;word-break:break-word;animation:pop .1s ease-out;}
+@keyframes pop{from{transform:scale(.95);opacity:0;}to{transform:scale(1);opacity:1;}}
+.msg.other{background:var(--msg-other);align-self:flex-start;border-bottom-left-radius:4px;}
+.msg.me{background:var(--msg-me);align-self:flex-end;border-bottom-right-radius:4px;color:#fff;}
+.msg .author{font-size:12px;font-weight:600;margin-bottom:4px;color:var(--accent);}
+#inputRow{display:flex;align-items:center;gap:8px;padding:12px;background:var(--bg);padding-bottom:max(12px, env(safe-area-inset-bottom));}
+#chatInput{flex:1;padding:12px 16px;border-radius:20px;border:none;background:var(--panel);color:var(--text);outline:none;font-size:16px;}
+#inputRow button{background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:8px;}
+
+/* ЗВОНОК */
+#callTab{background:#000;}
+#videoGrid{flex:1;display:grid;grid-template-columns:repeat(auto-fit, minmax(150px, 1fr));gap:8px;padding:8px;overflow-y:auto;align-content:center;}
+.video-tile{background:#111;border-radius:12px;overflow:hidden;position:relative;display:flex;align-items:center;justify-content:center;min-height:120px;}
+.video-tile video{width:100%;height:100%;object-fit:cover;}
+.video-tile .label{position:absolute;bottom:8px;left:8px;background:rgba(0,0,0,.6);color:#fff;padding:2px 8px;border-radius:4px;font-size:12px;}
+#callControls{display:flex;justify-content:center;gap:12px;padding:16px;background:var(--bg);padding-bottom:max(16px, env(safe-area-inset-bottom));}
+#callControls button{width:50px;height:50px;border-radius:50%;border:none;background:var(--panel2);color:#fff;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.2s;}
+#callControls button.active{background:var(--accent);}
+#callControls button.danger{background:#e74c3c;width:60px;height:60px;}
+#callControls button:disabled{opacity:.3;}
 </style>
 </head>
 <body>
+
 <div id="loginOverlay">
   <form id="loginForm">
-    <h2>Войти в комнату</h2>
-    <input id="loginName" placeholder="Ваш ник" maxlength="20" autocomplete="off">
-    <input id="loginRoom" placeholder="Комната" maxlength="32" autocomplete="off" value="lobby">
-    <label><input type="checkbox" id="loginE2E" checked> E2E-шифрование</label>
+    <h2 style="color:#fff;font-size:24px;font-weight:700;margin-bottom:10px;">Вход</h2>
+    <input id="loginName" placeholder="Ваше имя" maxlength="20" autocomplete="off" required>
+    <input id="loginRoom" placeholder="Комната" maxlength="32" autocomplete="off" value="lobby" required>
+    <label><input type="checkbox" id="loginE2E" checked> E2E шифрование</label>
     <button type="submit">Войти</button>
-    <div class="hint">Ссылка с <code>#комната</code> — прямой вход.</div>
   </form>
 </div>
+
 <div id="app">
-  <div id="left">
-    <canvas id="c" width="500" height="400"></canvas>
-    <div id="videoGrid"></div>
-    <div id="callControls">
-      <button id="btnLocalVideo">📷 Камера</button>
-      <button id="btnScreenShare">🖥 Экран</button>
-      <button id="btnMute">🎙 Микрофон</button>
-      <button id="btnStartCall" disabled>📞 Позвонить всем</button>
-      <button id="btnHangupAll" disabled>✖ Завершить</button>
-    </div>
-    <div id="pttBar">
-      <button id="pttBtn" disabled>🎤 Удерживайте для речи</button>
-    </div>
+  <div id="tabs">
+    <button id="tabBtnChat" class="active" onclick="switchTab('chat')">Чат</button>
+    <button id="tabBtnGame" onclick="switchTab('game')">Игра</button>
+    <button id="tabBtnCall" onclick="switchTab('call')">Звонок</button>
   </div>
-  <div id="chatPanel">
+
+  <div id="gameTab" class="tab-content">
+    <div id="scoreboard"></div>
+    <canvas id="c" width="800" height="800"></canvas>
+    <div id="joystick"><div id="joystickKnob"></div></div>
+  </div>
+
+  <div id="chatTab" class="tab-content active">
     <div id="chatHeader">
-      <span id="roomLabel">lobby</span>
-      <span id="e2eBadge">🔒 E2E</span>
-      <form id="nameForm">
-        <input id="nameInput" maxlength="20" placeholder="Ник..." autocomplete="off">
-        <button type="submit">✓</button>
-      </form>
-      <div>
-        <button id="btnUsers" title="Участники">👥</button>
-        <button id="btnTheme" title="Тема">🌙</button>
-      </div>
+      <span>Комната: <b id="roomLabel">lobby</b></span>
+      <span id="e2eBadge" style="margin-left:10px;color:#2ecc71">🔒</span>
     </div>
-    <div id="usersPanel" class="hidden"></div>
     <div id="messages"></div>
-    <div id="dmBar" class="hidden">
-      <span>Личное: <b id="dmName"></b></span>
-      <button id="dmClose">✕</button>
-    </div>
-    <div id="typingIndicator"></div>
-    <div id="replyBar" class="hidden">
-      <div class="replyContent" id="replyContent"></div>
-      <button id="replyCancel">✕</button>
-    </div>
     <div id="inputRow">
-      <button id="btnEmoji">😊</button>
-      <button id="btnAttach">📎</button>
-      <button id="btnVoice">🎤</button>
       <input id="chatInput" placeholder="Сообщение..." maxlength="1000" autocomplete="off">
       <button id="btnSend">➤</button>
     </div>
-    <div id="emojiPicker" class="hidden"></div>
-    <input type="file" id="fileInput" style="display:none" multiple accept="image/*,*">
-    <input type="file" id="avatarInput" style="display:none" accept="image/*">
+  </div>
+
+  <div id="callTab" class="tab-content">
+    <div id="videoGrid"></div>
+    <div id="callControls">
+      <button id="btnLocalVideo" title="Камера">📷</button>
+      <button id="btnStartCall" disabled title="Позвонить">📞</button>
+      <button id="btnMute" disabled title="Микрофон">🎤</button>
+      <button id="btnHangupAll" disabled class="danger" title="Завершить">✖</button>
+    </div>
   </div>
 </div>
-<div id="contextMenu" class="hidden"></div>
-<div id="reactionPicker" class="hidden"></div>
-<div id="incomingCall" class="hidden">
-  <div class="name" id="incomingName">Звонок</div>
-  <div class="btns">
-    <button id="acceptCall">Принять</button>
-    <button id="declineCall">Отклонить</button>
-  </div>
-</div>
-<div id="shareNotice" class="hidden">
-  🖥 <span id="shareNoticeWho"></span> показывает экран
-</div>
-<div id="joystick"><div id="joystickKnob"></div></div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
 const socket = io();
 const $ = id => document.getElementById(id);
-const state = { me:null, roomId:null, players:{}, messages:{}, userLastRead:{}, typingUsers:new Set(), replyTo:null, editingId:null, dmTo:null, msgEls:{}, e2e:true, myKeyPair:null, myPublicKeyJwk:null, peerPublicKeys:{}, peerAesKeys:{}, selfAesKey:null, myAvatar:null, emoteAnims:[] };
-const LS = { set:(k,v)=>{try{localStorage.setItem('tgc_'+k,JSON.stringify(v));}catch{}}, get:(k,d)=>{try{const v=localStorage.getItem('tgc_'+k);return v?JSON.parse(v):d;}catch{return d;}} };
+const state = { me:null, players:{}, messages:{}, e2e:true, myKeyPair:null, peerAesKeys:{}, selfAesKey:null, coins:[] };
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('#tabs button').forEach(el => el.classList.remove('active'));
+  $(tab + 'Tab').classList.add('active');
+  $('tabBtn' + tab.charAt(0).toUpperCase() + tab.slice(1)).classList.add('active');
+  if (tab === 'chat') $('messages').scrollTop = $('messages').scrollHeight;
+}
+
+// E2E (упрощенный для читаемости)
 const enc = new TextEncoder(), dec = new TextDecoder();
 const b64 = { encode:b=>btoa(String.fromCharCode(...new Uint8Array(b))), decode:s=>{const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u;} };
 async function genEcdhKeyPair(){return crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveKey']);}
 async function exportJwk(k){return crypto.subtle.exportKey('jwk',k);}
 async function importJwk(jwk){return crypto.subtle.importKey('jwk',jwk,{name:'ECDH',namedCurve:'P-256'},true,[]);}
 async function deriveAesKey(priv,peerPub){return crypto.subtle.deriveKey({name:'ECDH',public:peerPub},priv,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
-async function aesEncrypt(key,plain){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(plain));const combined=new Uint8Array(12+ct.byteLength);combined.set(iv,0);combined.set(new Uint8Array(ct),12);return b64.encode(combined);}
-async function aesDecrypt(key,data){const buf=b64.decode(data);const iv=buf.slice(0,12),ct=buf.slice(12);return dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct));}
-async function setupE2EForPeer(peerId,peerJwk){if(!state.myKeyPair||!peerJwk)return;try{state.peerPublicKeys[peerId]=peerJwk;state.peerAesKeys[peerId]=await deriveAesKey(state.myKeyPair.privateKey,await importJwk(peerJwk));}catch(e){}}
+async function aesEncrypt(key,plain){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,enc.encode(plain));const c=new Uint8Array(12+ct.byteLength);c.set(iv,0);c.set(new Uint8Array(ct),12);return b64.encode(c);}
+async function aesDecrypt(key,data){const buf=b64.decode(data);return dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},key,buf.slice(12)));}
+async function setupE2E(pid,jwk){if(!state.myKeyPair||!jwk)return;try{state.peerAesKeys[pid]=await deriveAesKey(state.myKeyPair.privateKey,await importJwk(jwk));}catch(e){}}
 async function ensureSelfKey(){if(!state.selfAesKey)state.selfAesKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);}
-async function encryptForAll(plain){if(!state.e2e)return null;await ensureSelfKey();const out={};const ids=new Set([...Object.keys(state.peerAesKeys),state.me.id]);for(const pid of ids){const key=pid===state.me.id?state.selfAesKey:state.peerAesKeys[pid];if(!key)continue;try{out[pid]=await aesEncrypt(key,plain);}catch{}}return Object.keys(out).length?out:null;}
-async function decryptFromMsg(msg){if(!msg.encrypted)return{text:msg.text,ok:true};const meId=state.me?.id;if(meId&&msg.encrypted[meId]){const key=msg.from===meId?state.selfAesKey:state.peerAesKeys[msg.from];if(key){try{return{text:await aesDecrypt(key,msg.encrypted[meId]),ok:true};}catch{}}}const fromKey=state.peerAesKeys[msg.from];if(fromKey&&msg.encrypted[msg.from]){try{return{text:await aesDecrypt(fromKey,msg.encrypted[msg.from]),ok:true};}catch{}}return{text:null,ok:false};}
+async function encryptForAll(text){if(!state.e2e)return null;await ensureSelfKey();const out={};for(const pid of [...Object.keys(state.peerAesKeys),state.me.id]){const key=pid===state.me.id?state.selfAesKey:state.peerAesKeys[pid];if(key)try{out[pid]=await aesEncrypt(key,text);}catch{}}return Object.keys(out).length?out:null;}
+async function decryptFromMsg(msg){if(!msg.encrypted)return{text:msg.text,ok:true};const meId=state.me?.id;if(meId&&msg.encrypted[meId]){const key=msg.from===meId?state.selfAesKey:state.peerAesKeys[msg.from];if(key)try{return{text:await aesDecrypt(key,msg.encrypted[meId]),ok:true};}catch{}}return{text:null,ok:false};}
 
+// Вход
 $('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
-  const name = $('loginName').value.trim() || 'User_' + Math.floor(1000 + Math.random() * 9000);
-  const roomId = $('loginRoom').value.trim() || 'lobby';
+  const name = $('loginName').value.trim(), room = $('loginRoom').value.trim();
   state.e2e = $('loginE2E').checked;
-  LS.set('name', name); LS.set('room', roomId); LS.set('e2e', state.e2e);
-  await initAndJoin(roomId, name);
-  $('loginOverlay').classList.add('hidden');
+  if (state.e2e) state.myKeyPair = await genEcdhKeyPair();
+  socket.emit('joinRoom', { roomId: room, name, publicKey: state.e2e ? await exportJwk(state.myKeyPair.publicKey) : null });
+  $('loginOverlay').style.display = 'none';
+  $('app').classList.add('active');
+  $('roomLabel').textContent = '#' + room;
 });
-async function initAndJoin(roomId, name) {
-  state.roomId = roomId;
-  location.hash = roomId;
-  $('roomLabel').textContent = '#' + roomId;
-  $('e2eBadge').textContent = state.e2e ? '🔒 E2E' : '🔓 Открыто';
-  $('e2eBadge').className = state.e2e ? '' : 'off';
-  if (state.e2e) {
-    state.myKeyPair = await genEcdhKeyPair();
-    state.myPublicKeyJwk = await exportJwk(state.myKeyPair.publicKey);
-    await ensureSelfKey();
-  }
-  state.myAvatar = LS.get('avatar', null);
-  socket.emit('joinRoom', { roomId, name, publicKey: state.myPublicKeyJwk, avatar: state.myAvatar });
-}
-(async () => {
-  const hashRoom = location.hash.slice(1);
-  const savedName = LS.get('name', sessionStorage.getItem('name'));
-  const savedRoom = hashRoom || LS.get('room', sessionStorage.getItem('room'));
-  state.e2e = LS.get('e2e', true);
-  $('loginE2E').checked = state.e2e;
-  if (savedName && savedRoom) {
-    $('loginName').value = savedName;
-    $('loginRoom').value = savedRoom;
-    await initAndJoin(savedRoom, savedName);
-    $('loginOverlay').classList.add('hidden');
-  }
-})();
 
-const canvas = $('c'), ctx = canvas.getContext('2d');
-const SIZE = 30;
-let mePos = { x: 250, y: 200 };
-const keys = {};
-window.addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
-  if (k === 'escape') { cancelReply(); return; }
-  if (k === 'm' && !e.target.matches('input,textarea')) { toggleMute(); return; }
-  if (!e.target.matches('input,textarea')) {
-    const MAP = { '1': '👍', '2': '❤️', '3': '😂', '4': '🔥', '5': '🎉', '6': '👏' };
-    if (MAP[e.key]) socket.emit('canvasEmote', MAP[e.key]);
-  }
-  keys[k] = true;
-});
-window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
-
-socket.on('init', async ({ id, roomId, players, history }) => {
+socket.on('init', async ({ id, players, history, coins }) => {
   state.me = { id, color: players[id].color, name: players[id].name };
-  mePos = { x: players[id].x, y: players[id].y };
-  $('nameInput').value = state.me.name;
+  state.coins = coins || [];
   for (const pid in players) {
-    state.userLastRead[pid] = players[pid].lastRead || 0;
-    if (pid !== id) { state.players[pid] = players[pid]; if (state.e2e && players[pid].publicKey) await setupE2EForPeer(pid, players[pid].publicKey); }
+    if (pid !== id) {
+      state.players[pid] = players[pid];
+      if (state.e2e && players[pid].publicKey) await setupE2E(pid, players[pid].publicKey);
+    }
   }
-  renderUsers();
-  messagesEl.innerHTML = ''; state.messages = {}; state.msgEls = {};
-  for (const m of history) {
-    if (m.to && m.to !== id && m.from !== id) continue;
-    await appendMessage(m);
-  }
-  scrollBottom();
+  updateScoreboard();
+  for (const m of history) await appendMessage(m);
 });
+
 socket.on('playerJoined', async p => {
   state.players[p.id] = p;
-  state.userLastRead[p.id] = p.lastRead || Date.now();
-  if (state.e2e && p.publicKey) await setupE2EForPeer(p.id, p.publicKey);
-  renderUsers();
+  if (state.e2e && p.publicKey) await setupE2E(p.id, p.publicKey);
+  updateScoreboard();
 });
-socket.on('playerMoved', ({ id, x, y }) => { if (state.players[id]) { state.players[id].x = x; state.players[id].y = y; } });
-socket.on('playerLeft', id => {
-  delete state.players[id]; delete state.userLastRead[id]; delete state.peerAesKeys[id];
-  renderUsers();
-  if (callPeers.has(id)) dropCallPeer(id);
-  if (state.dmTo === id) closeDM();
-});
-socket.on('playerRenamed', ({ id, name }) => {
-  if (id === state.me?.id) state.me.name = name;
-  else if (state.players[id]) state.players[id].name = name;
-  renderUsers();
-});
-socket.on('playerAvatar', ({ id, avatar }) => {
-  if (state.players[id]) state.players[id].avatar = avatar;
-  else if (id === state.me?.id) state.myAvatar = avatar;
-  renderUsers();
-  for (const mid in state.messages) {
-    const m = state.messages[mid];
-    if (m.from === id) {
-      const el = state.msgEls[mid];
-      const a = el?.querySelector('.author img');
-      if (a) a.src = avatar || '';
-      else if (avatar && el) {
-        const author = el.querySelector('.author');
-        if (author) { const img = document.createElement('img'); img.src = avatar; author.prepend(img); }
-      }
-    }
-  }
-});
-socket.on('canvasEmote', ({ id, emoji, x, y }) => { state.emoteAnims.push({ emoji, x: x + SIZE/2, y, born: performance.now() }); });
+socket.on('playerLeft', id => { delete state.players[id]; updateScoreboard(); });
 
-const SPEED = 4; let lastMoveSent = 0;
-function updateGame() {
-  let dx = 0, dy = 0;
-  if (keys['w'] || keys['arrowup']) dy -= 1;
-  if (keys['s'] || keys['arrowdown']) dy += 1;
-  if (keys['a'] || keys['arrowleft']) dx -= 1;
-  if (keys['d'] || keys['arrowright']) dx += 1;
-  mePos.x = Math.max(0, Math.min(canvas.width - SIZE, mePos.x + dx * SPEED));
-  mePos.y = Math.max(0, Math.min(canvas.height - SIZE, mePos.y + dy * SPEED));
-  const now = performance.now();
-  if ((dx || dy) && now - lastMoveSent > 33) {
-    socket.emit('move', { x: mePos.x, y: mePos.y });
-    lastMoveSent = now;
-  }
+// Игра
+const canvas = $('c'), ctx = canvas.getContext('2d');
+let mePos = { x: 400, y: 400 };
+const keys = {};
+
+function updateScoreboard() {
+  const sb = $('scoreboard');
+  const allPlayers = Object.values(state.players).concat(state.me ? [{...state.me, score: 0}] : []);
+  sb.innerHTML = allPlayers.map(p => `<div style="color:${p.color}">${p.name}: ${p.score || 0} 🪙</div>`).join('');
 }
-function drawAvatar(x, y, r, avatarUrl, color, name, isMe) {
-  ctx.save();
-  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.clip();
-  if (avatarUrl) {
-    const img = getAvatarImg(avatarUrl);
-    if (img.complete && img.naturalWidth) ctx.drawImage(img, x-r, y-r, r*2, r*2);
-    else { ctx.fillStyle = color; ctx.fillRect(x-r, y-r, r*2, r*2); }
-  } else {
-    ctx.fillStyle = color; ctx.fillRect(x-r, y-r, r*2, r*2);
-    ctx.fillStyle = '#fff'; ctx.font = `bold ${Math.round(r)}px system-ui`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText((name||'?')[0].toUpperCase(), x, y);
-  }
-  ctx.restore();
-  if (isMe) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI*2); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
-}
-const avatarImgCache = new Map();
-function getAvatarImg(url) {
-  if (avatarImgCache.has(url)) return avatarImgCache.get(url);
-  const img = new Image(); img.src = url; avatarImgCache.set(url, img); return img;
-}
+
+socket.on('scoreUpdate', ({ id, score }) => {
+  if (state.players[id]) state.players[id].score = score;
+  updateScoreboard();
+});
+socket.on('coinsUpdate', (newCoins) => { state.coins = newCoins; });
+
 function drawGame() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
+  state.coins.forEach(coin => {
+    ctx.beginPath(); ctx.arc(coin.x, coin.y, 10, 0, Math.PI*2);
+    ctx.fillStyle = '#f1c40f'; ctx.fill();
+    ctx.strokeStyle = '#f39c12'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(coin.x - 3, coin.y - 3, 3, 0, Math.PI*2); ctx.fill();
+  });
   const all = { ...state.players };
-  if (state.me) all[state.me.id] = { ...mePos, ...state.me, avatar: state.myAvatar };
-  const now = performance.now();
+  if (state.me) all[state.me.id] = { ...mePos, ...state.me };
   for (const id in all) {
     const p = all[id], isMe = id === state.me?.id;
-    const cx = p.x + SIZE/2, cy = p.y + SIZE/2, r = SIZE/2;
-    drawAvatar(cx, cy, r, p.avatar, p.color, p.name, isMe);
-    ctx.fillStyle = '#fff'; ctx.font = '11px system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    ctx.fillText(p.name || '', cx, p.y - 4);
+    ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI*2);
+    ctx.fillStyle = p.color; ctx.fill();
+    if (isMe) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); }
+    ctx.fillStyle = '#fff'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(p.name, p.x, p.y - 25);
   }
-  state.emoteAnims = state.emoteAnims.filter(a => now - a.born < 2500);
-  for (const a of state.emoteAnims) {
-    const t = (now - a.born) / 2500;
-    const y = a.y - 30 - t * 60;
-    ctx.save(); ctx.globalAlpha = 1 - t; ctx.font = '28px system-ui'; ctx.textAlign = 'center';
-    ctx.fillText(a.emoji, a.x, y); ctx.restore();
-  }
+  requestAnimationFrame(drawGame);
 }
-function gameLoop() { updateGame(); drawGame(); requestAnimationFrame(gameLoop); }
-requestAnimationFrame(gameLoop);
+requestAnimationFrame(drawGame);
 
-$('nameForm').addEventListener('submit', e => {
+window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
+window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+canvas.addEventListener('pointerdown', e => {
+  const rect = canvas.getBoundingClientRect();
+  mePos.x = (e.clientX - rect.left) * (canvas.width / rect.width);
+  mePos.y = (e.clientY - rect.top) * (canvas.height / rect.height);
+  socket.emit('move', mePos);
+});
+
+// Джойстик
+const joystick = $('joystick'), knob = $('joystickKnob');
+if (('ontouchstart' in window) || navigator.maxTouchPoints > 0) joystick.classList.add('active');
+let joyId = null;
+joystick.addEventListener('touchstart', e => { e.preventDefault(); joyId = e.changedTouches[0].identifier; }, {passive:false});
+joystick.addEventListener('touchmove', e => {
   e.preventDefault();
-  const n = $('nameInput').value.trim();
-  if (n) { socket.emit('setName', n); LS.set('name', n); $('nameInput').blur(); }
-});
-$('avatarInput').onchange = async e => {
-  const f = e.target.files[0]; e.target.value = '';
-  if (!f) return;
-  if (f.size > 500*1024) { alert('Аватар до 500 КБ'); return; }
-  try {
-    const dataUrl = await resizeImage(f, 128, 0.85);
-    state.myAvatar = dataUrl; LS.set('avatar', dataUrl); socket.emit('setAvatar', dataUrl);
-  } catch (err) { alert('Ошибка: ' + err.message); }
-};
+  for (const t of e.changedTouches) {
+    if (t.identifier === joyId) {
+      const rect = joystick.getBoundingClientRect();
+      let dx = t.clientX - (rect.left + rect.width/2), dy = t.clientY - (rect.top + rect.height/2);
+      const dist = Math.hypot(dx, dy);
+      if (dist > 35) { dx = dx/dist*35; dy = dy/dist*35; }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      keys['a'] = dx < -10; keys['d'] = dx > 10; keys['w'] = dy < -10; keys['s'] = dy > 10;
+    }
+  }
+}, {passive:false});
+['touchend','touchcancel'].forEach(e => joystick.addEventListener(e, () => {
+  joyId = null; knob.style.transform = 'translate(0,0)';
+  keys['w']=keys['a']=keys['s']=keys['d']=false;
+}));
 
-const messagesEl = $('messages'), chatInput = $('chatInput'), typingEl = $('typingIndicator');
-function extractMentions(text) {
-  const out = [];
-  for (const id in state.players) {
-    const name = state.players[id].name;
-    if (name && text.includes('@' + name)) out.push(id);
+setInterval(() => {
+  let dx = 0, dy = 0;
+  if (keys['w'] || keys['arrowup']) dy -= 5;
+  if (keys['s'] || keys['arrowdown']) dy += 5;
+  if (keys['a'] || keys['arrowleft']) dx -= 5;
+  if (keys['d'] || keys['arrowright']) dx += 5;
+  if (dx || dy) {
+    mePos.x = Math.max(16, Math.min(canvas.width - 16, mePos.x + dx));
+    mePos.y = Math.max(16, Math.min(canvas.height - 16, mePos.y + dy));
+    socket.emit('move', mePos);
   }
-  return out;
-}
-async function sendMessage() {
-  const text = chatInput.value.trim();
-  if (!text) return;
-  if (state.editingId) {
-    const encrypted = state.e2e ? await encryptForAll(text) : null;
-    socket.emit('chatEdit', { msgId: state.editingId, text: state.e2e ? null : text, encrypted });
-    state.editingId = null; $('replyBar').classList.add('hidden'); chatInput.value = ''; return;
-  }
-  const encrypted = state.e2e ? await encryptForAll(text) : null;
-  socket.emit('chatMessage', {
-    type: 'text', text: state.e2e ? null : text, encrypted,
-    replyTo: state.replyTo, to: state.dmTo, mentions: extractMentions(text),
-  });
-  chatInput.value = ''; state.replyTo = null; $('replyBar').classList.add('hidden'); emitTyping(false); scrollBottom();
-}
-$('btnSend').onclick = sendMessage;
-chatInput.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-  else emitTyping(true);
-});
-let typingTimeout = null;
-function emitTyping(isTyping) {
-  socket.emit('typing', { isTyping });
-  clearTimeout(typingTimeout);
-  if (isTyping) typingTimeout = setTimeout(() => socket.emit('typing', { isTyping: false }), 2500);
-}
-socket.on('typing', ({ name, isTyping }) => {
-  if (isTyping) state.typingUsers.add(name); else state.typingUsers.delete(name);
-  const arr = [...state.typingUsers];
-  typingEl.textContent = arr.length ? `${arr.join(', ')} ${arr.length>1?'печатают':'печатает'}...` : '';
-});
-function previewText(m) {
-  if (!m) return 'сообщение';
-  if (m.deleted) return 'удалено';
-  if (m.type === 'voice') return '🎤 Голосовое';
-  if (m.type === 'image') return '🖼 Фото';
-  if (m.type === 'file') return `📄 ${m.fileName}`;
-  if (m.encrypted && !m._plain) return '🔒 Зашифровано';
-  return (m.text || '').slice(0, 60);
-}
-function highlightMentions(text) {
-  const span = document.createElement('span');
-  const parts = text.split(/(@[A-Za-zА-Яа-яЁё0-9_]+)/g);
-  for (const p of parts) {
-    if (p.startsWith('@')) {
-      const name = p.slice(1);
-      const isMe = state.me?.name === name;
-      const el = document.createElement('span');
-      el.className = 'mention'; el.textContent = p;
-      if (isMe) el.style.background = 'rgba(255,204,0,.3)';
-      span.appendChild(el);
-    } else if (p) { span.appendChild(document.createTextNode(p)); }
-  }
-  return span;
-}
+}, 30);
+socket.on('playerMoved', ({ id, x, y }) => { if(state.players[id]) { state.players[id].x = x; state.players[id].y = y; } });
+
+// Чат
 async function appendMessage(msg) {
   state.messages[msg.id] = msg;
-  const el = await buildMessageEl(msg);
-  state.msgEls[msg.id] = el; messagesEl.appendChild(el);
-}
-async function buildMessageEl(msg) {
-  const isMe = msg.from === state.me?.id;
   const el = document.createElement('div');
-  el.className = 'msg ' + (isMe ? 'me' : 'other') + (msg.to ? ' dm' : '');
-  el.dataset.id = msg.id;
-  if (msg.replyTo && state.messages[msg.replyTo]) {
-    const ref = state.messages[msg.replyTo];
-    const r = document.createElement('div'); r.className = 'replyRef';
-    r.textContent = `${ref.name}: ${previewText(ref)}`;
-    r.onclick = () => {
-      const t = state.msgEls[msg.replyTo];
-      if (t) { t.scrollIntoView({ behavior:'smooth', block:'center' }); t.style.outline = '2px solid var(--accent)'; setTimeout(() => t.style.outline = '', 800); }
-    };
-    el.appendChild(r);
-  }
-  if (!isMe) {
-    const a = document.createElement('div'); a.className = 'author';
-    if (msg.avatar) { const img = document.createElement('img'); img.src = msg.avatar; a.appendChild(img); }
-    const n = document.createElement('span'); n.textContent = msg.name; n.style.color = msg.color; a.appendChild(n);
-    if (msg.to) { const t = document.createElement('span'); t.className = 'dm-tag'; t.textContent = 'ЛС'; a.appendChild(t); }
-    el.appendChild(a);
-  } else if (msg.to) {
-    const a = document.createElement('div'); a.className = 'author';
-    const t = document.createElement('span'); t.className = 'dm-tag'; t.textContent = 'ЛС'; a.appendChild(t);
-    el.appendChild(a);
-  }
-  const body = document.createElement('div'); body.className = 'body';
-  if (msg.deleted) {
-    el.classList.add('deleted'); body.textContent = 'Сообщение удалено';
-  } else if (msg.type === 'voice' || msg.type === 'image' || msg.type === 'file') {
-    let url = msg.audioUrl || msg.fileUrl;
-    if (msg.encrypted) { const r = await decryptFromMsg(msg); url = r.ok ? r.text : null; }
-    if (!url) body.innerHTML = '<div class="locked">🔒 Зашифровано — нет ключа</div>';
-    else if (msg.type === 'voice') {
-      const audio = document.createElement('audio'); audio.controls = true; audio.src = url; body.appendChild(audio);
-    } else if (msg.type === 'image') {
-      const img = document.createElement('img'); img.src = url; img.alt = msg.fileName || ''; img.onclick = () => window.open(url, '_blank'); body.appendChild(img);
-    } else {
-      const a = document.createElement('a'); a.className = 'file'; a.href = url; a.download = msg.fileName || 'file'; a.textContent = `📄 ${msg.fileName} · ${formatSize(msg.fileSize || 0)}`; body.appendChild(a);
-    }
-  } else {
-    let text = msg.text;
-    if (msg.encrypted) { const r = await decryptFromMsg(msg); if (r.ok) { text = r.text; msg._plain = text; } else text = null; }
-    if (text === null) body.innerHTML = '<div class="locked">🔒 Зашифровано — нет ключа</div>';
-    else { body.appendChild(highlightMentions(text)); if (msg.linkPreview) body.appendChild(buildPreviewEl(msg.linkPreview)); }
-  }
-  el.appendChild(body);
-  const reactionsEl = document.createElement('div'); reactionsEl.className = 'reactions'; el.appendChild(reactionsEl);
-  const meta = document.createElement('div'); meta.className = 'meta'; el.appendChild(meta);
-  refreshMessageMeta(el, msg); refreshReactions(el, msg);
-  el.addEventListener('contextmenu', e => { e.preventDefault(); showContextMenu(e.clientX, e.clientY, msg); });
-  return el;
+  el.className = 'msg ' + (msg.from === state.me?.id ? 'me' : 'other');
+  let text = msg.text;
+  if (msg.encrypted) { const r = await decryptFromMsg(msg); text = r.ok ? r.text : '🔒 Зашифровано'; }
+  el.innerHTML = `<div class="author">${msg.name}</div>${text || '...'}`;
+  $('messages').appendChild(el);
+  $('messages').scrollTop = $('messages').scrollHeight;
 }
-function buildPreviewEl(p) {
-  const a = document.createElement('a'); a.className = 'linkPreview'; a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-  if (p.image) { const img = document.createElement('img'); img.src = p.image; img.onerror = () => img.remove(); a.appendChild(img); }
-  const t = document.createElement('div'); t.className = 'lp-title'; t.textContent = p.title || p.url; a.appendChild(t);
-  if (p.description) { const d = document.createElement('div'); d.className = 'lp-desc'; d.textContent = p.description.slice(0, 200); a.appendChild(d); }
-  return a;
-}
-function formatSize(b) { if (b < 1024) return b + ' B'; if (b < 1048576) return (b/1024).toFixed(1) + ' KB'; return (b/1048576).toFixed(1) + ' MB'; }
-function refreshMessageMeta(el, msg) {
-  const meta = el.querySelector('.meta'); meta.innerHTML = '';
-  if (msg.edited) meta.append('ред. ');
-  meta.append(new Date(msg.time).toLocaleTimeString('ru-RU', { hour:'2-digit', minute:'2-digit' }));
-  if (msg.from === state.me?.id) {
-    const others = Object.keys(state.players).filter(id => !msg.to || msg.to === id);
-    const allRead = others.length > 0 && others.every(id => (state.userLastRead[id]||0) >= msg.time);
-    meta.append(' ' + (allRead ? '✓✓' : '✓'));
-  }
-}
-function refreshReactions(el, msg) {
-  const box = el.querySelector('.reactions'); box.innerHTML = '';
-  for (const emoji in msg.reactions) {
-    const users = msg.reactions[emoji];
-    const span = document.createElement('span');
-    span.className = 'reaction' + (users.includes(state.me.id) ? ' mine' : '');
-    span.textContent = `${emoji} ${users.length}`;
-    span.onclick = e => { e.stopPropagation(); socket.emit('chatReaction', { msgId: msg.id, emoji }); };
-    box.appendChild(span);
-  }
-}
-socket.on('chatMessage', async msg => {
-  if (msg.to && msg.to !== state.me?.id && msg.from !== state.me?.id) return;
-  await appendMessage(msg); scrollBottom();
-  if (msg.from !== state.me?.id) {
-    const mentionedMe = msg.mentions?.includes(state.me?.id);
-    playPing(mentionedMe ? 1320 : 880); if (mentionedMe) playPing(1760, 0.15);
-    notify(msg); if (document.hasFocus()) socket.emit('chatRead');
-  }
-});
-socket.on('chatLinkPreview', ({ msgId, preview }) => {
-  const msg = state.messages[msgId]; if (!msg) return;
-  msg.linkPreview = preview;
-  const el = state.msgEls[msgId]; const body = el?.querySelector('.body');
-  if (body && !body.querySelector('.linkPreview')) body.appendChild(buildPreviewEl(preview));
-});
-socket.on('chatEdit', async ({ msgId, text, encrypted }) => {
-  const msg = state.messages[msgId]; if (!msg) return;
-  msg.edited = true; msg.encrypted = encrypted; msg.text = text;
-  const el = state.msgEls[msgId]; const body = el.querySelector('.body'); body.innerHTML = '';
-  if (encrypted) { const r = await decryptFromMsg(msg); if (r.ok) body.textContent = r.text; else body.innerHTML = '<div class="locked">🔒 Зашифровано</div>'; }
-  else body.textContent = text || '';
-  refreshMessageMeta(el, msg);
-});
-socket.on('chatDelete', ({ msgId }) => {
-  const msg = state.messages[msgId]; if (!msg) return;
-  msg.deleted = true; msg.text = null; msg.audioUrl = null; msg.fileUrl = null; msg.encrypted = null;
-  const el = state.msgEls[msgId]; el.classList.add('deleted');
-  el.querySelector('.body').innerHTML = ''; el.querySelector('.body').textContent = 'Сообщение удалено';
-});
-socket.on('chatReaction', ({ msgId, reactions }) => {
-  const msg = state.messages[msgId]; if (!msg) return;
-  msg.reactions = reactions; refreshReactions(state.msgEls[msgId], msg);
-});
-socket.on('chatRead', ({ id, lastRead }) => {
-  state.userLastRead[id] = lastRead;
-  for (const mid in state.messages) {
-    const m = state.messages[mid];
-    if (m.from === state.me?.id) refreshMessageMeta(state.msgEls[mid], m);
-  }
-});
-messagesEl.addEventListener('click', () => { if (document.hasFocus()) socket.emit('chatRead'); });
-window.addEventListener('focus', () => socket.emit('chatRead'));
-function scrollBottom() { messagesEl.scrollTop = messagesEl.scrollHeight; }
-
-const ctxMenu = $('contextMenu'), reactionPicker = $('reactionPicker');
-const QUICK_REACTIONS = ['👍','❤️','😂','🔥','😮','😢','🎉'];
-function showContextMenu(x, y, msg) {
-  ctxMenu.innerHTML = '';
-  if (msg.deleted) { ctxMenu.classList.add('hidden'); return; }
-  const isMine = msg.from === state.me?.id;
-  const items = [ ['Ответить', () => setReply(msg.id)], ['Реакция', () => showReactionPicker(x, y, msg.id)] ];
-  if (!isMine) items.push(['Личное сообщение', () => openDM(msg.from)]);
-  if (isMine && msg.type === 'text') items.push(['Редактировать', () => startEdit(msg)]);
-  if (isMine) items.push(['Удалить', () => socket.emit('chatDelete', { msgId: msg.id }), true]);
-  for (const [label, fn, danger] of items) {
-    const b = document.createElement('button'); b.textContent = label;
-    if (danger) b.className = 'danger';
-    b.onclick = () => { ctxMenu.classList.add('hidden'); fn(); };
-    ctxMenu.appendChild(b);
-  }
-  ctxMenu.style.left = Math.min(x, innerWidth - 180) + 'px';
-  ctxMenu.style.top = Math.min(y, innerHeight - 200) + 'px';
-  ctxMenu.classList.remove('hidden'); reactionPicker.classList.add('hidden');
-}
-function showReactionPicker(x, y, msgId) {
-  reactionPicker.innerHTML = '';
-  for (const e of QUICK_REACTIONS) {
-    const s = document.createElement('span'); s.textContent = e;
-    s.onclick = () => { socket.emit('chatReaction', { msgId, emoji: e }); reactionPicker.classList.add('hidden'); };
-    reactionPicker.appendChild(s);
-  }
-  reactionPicker.style.left = Math.min(x, innerWidth - 300) + 'px';
-  reactionPicker.style.top = Math.min(y, innerHeight - 60) + 'px';
-  reactionPicker.classList.remove('hidden');
-}
-document.addEventListener('click', e => {
-  if (!ctxMenu.contains(e.target)) ctxMenu.classList.add('hidden');
-  if (!reactionPicker.contains(e.target)) reactionPicker.classList.add('hidden');
-});
-function setReply(msgId) {
-  state.replyTo = msgId; state.editingId = null;
-  const m = state.messages[msgId];
-  $('replyContent').textContent = `Ответ: ${m.name} — ${previewText(m)}`;
-  $('replyBar').classList.remove('hidden'); chatInput.focus();
-}
-function cancelReply() { state.replyTo = null; state.editingId = null; $('replyBar').classList.add('hidden'); chatInput.value = ''; }
-$('replyCancel').onclick = cancelReply;
-function startEdit(msg) {
-  const plain = msg._plain ?? msg.text ?? '';
-  if (!plain && msg.encrypted) { alert('Нельзя редактировать без доступа'); return; }
-  state.editingId = msg.id; state.replyTo = null;
-  $('replyContent').textContent = `Редактирование: ${plain.slice(0, 50)}`;
-  $('replyBar').classList.remove('hidden'); chatInput.value = plain; chatInput.focus();
-}
-function openDM(peerId) {
-  state.dmTo = peerId; $('dmName').textContent = state.players[peerId]?.name || '?';
-  $('dmBar').classList.remove('hidden'); $('chatInput').placeholder = 'Личное сообщение...';
-  $('usersPanel').classList.add('hidden'); renderUsers();
-}
-function closeDM() { state.dmTo = null; $('dmBar').classList.add('hidden'); $('chatInput').placeholder = 'Сообщение...'; renderUsers(); }
-$('dmClose').onclick = closeDM;
-
-const EMOJIS = ['😀','😁','😂','🤣','😊','😇','🙂','😉','😍','🥰','😘','😎','🤔','😅','😢','😭','😡','🤯','🥳','😴','👍','👎','👏','🙏','💪','🔥','❤️','💔','💯','🎉','✨','⭐','💫','✅','❌','⚡','🎮','🎯','🚀','🌙'];
-const emojiPicker = $('emojiPicker');
-EMOJIS.forEach(e => {
-  const s = document.createElement('span'); s.textContent = e;
-  s.onclick = () => { chatInput.value += e; chatInput.focus(); };
-  emojiPicker.appendChild(s);
-});
-$('btnEmoji').onclick = e => { e.stopPropagation(); emojiPicker.classList.toggle('hidden'); };
-document.addEventListener('click', e => {
-  if (!emojiPicker.contains(e.target) && e.target.id !== 'btnEmoji') emojiPicker.classList.add('hidden');
-});
-
-$('btnAttach').onclick = () => $('fileInput').click();
-$('fileInput').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await sendFile(f); };
-function readAsDataURL(f) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(f); }); }
-async function resizeImage(file, max = 1024, q = 0.8) {
-  const dataUrl = await readAsDataURL(file);
-  return new Promise((res, rej) => {
-    const img = new Image();
-    img.onload = () => {
-      let { width, height } = img;
-      if (width > max || height > max) { if (width > height) { height = Math.round(height * max / width); width = max; } else { width = Math.round(width * max / height); height = max; } }
-      const c = document.createElement('canvas'); c.width = width; c.height = height;
-      c.getContext('2d').drawImage(img, 0, 0, width, height);
-      res(c.toDataURL('image/jpeg', q));
-    };
-    img.onerror = rej; img.src = dataUrl;
-  });
-}
-async function sendFile(file) {
-  if (file.size > 5 * 1024 * 1024) { alert(`${file.name} > 5 МБ`); return; }
-  let dataUrl;
-  try { dataUrl = file.type.startsWith('image/') ? await resizeImage(file) : await readAsDataURL(file); }
-  catch (err) { alert(err.message); return; }
-  if (dataUrl.length > 7e6) { alert('Слишком большой'); return; }
-  const isImg = file.type.startsWith('image/');
-  let encrypted = null, plain = dataUrl;
-  if (state.e2e) { encrypted = await encryptForAll(dataUrl); plain = null; }
-  socket.emit('chatMessage', {
-    type: isImg ? 'image' : 'file', encrypted, fileUrl: plain,
-    fileName: file.name.slice(0, 100), fileType: file.type.slice(0, 100), fileSize: file.size,
-    replyTo: state.replyTo, to: state.dmTo,
-  });
-  state.replyTo = null; $('replyBar').classList.add('hidden'); scrollBottom();
-}
-const chatPanel = $('chatPanel');
-let dragCounter = 0;
-chatPanel.addEventListener('dragenter', e => { e.preventDefault(); dragCounter++; chatPanel.classList.add('dragover'); });
-chatPanel.addEventListener('dragleave', e => { e.preventDefault(); dragCounter--; if (dragCounter <= 0) { dragCounter = 0; chatPanel.classList.remove('dragover'); } });
-chatPanel.addEventListener('dragover', e => e.preventDefault());
-chatPanel.addEventListener('drop', async e => { e.preventDefault(); dragCounter = 0; chatPanel.classList.remove('dragover'); for (const f of [...e.dataTransfer.files]) await sendFile(f); });
-document.addEventListener('paste', async e => {
-  const files = [...(e.clipboardData?.items || [])].filter(i => i.kind === 'file').map(i => i.getAsFile()).filter(Boolean);
-  if (files.length) { e.preventDefault(); for (const f of files) await sendFile(f); }
-});
-
-let mediaRecorder, audioChunks = [], recStart = 0, recording = false;
-$('btnVoice').onclick = async () => {
-  if (!recording) {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      mediaRecorder = new MediaRecorder(stream);
-      audioChunks = [];
-      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
-      mediaRecorder.onstop = async () => {
-        const blob = new Blob(audioChunks, { type: 'audio/webm' });
-        const dur = (Date.now() - recStart) / 1000;
-        const reader = new FileReader();
-        reader.onload = async () => {
-          const dataUrl = reader.result;
-          let encrypted = null, plain = dataUrl;
-          if (state.e2e) { encrypted = await encryptForAll(dataUrl); plain = null; }
-          socket.emit('chatMessage', { type: 'voice', encrypted, audioUrl: plain, duration: dur, replyTo: state.replyTo, to: state.dmTo });
-          state.replyTo = null; $('replyBar').classList.add('hidden');
-        };
-        reader.readAsDataURL(blob);
-        stream.getTracks().forEach(t => t.stop());
-      };
-      mediaRecorder.start(); recStart = Date.now(); recording = true;
-      $('btnVoice').textContent = '⏹'; $('btnVoice').style.color = '#e74c3c';
-    } catch (err) { alert(err.message); }
-  } else {
-    mediaRecorder.stop(); recording = false;
-    $('btnVoice').textContent = '🎤'; $('btnVoice').style.color = '';
-  }
+$('btnSend').onclick = async () => {
+  const val = $('chatInput').value.trim();
+  if (!val) return;
+  const enc = state.e2e ? await encryptForAll(val) : null;
+  socket.emit('chatMessage', { type: 'text', text: state.e2e ? null : val, encrypted: enc });
+  $('chatInput').value = '';
 };
+$('chatInput').addEventListener('keydown', e => { if(e.key === 'Enter') $('btnSend').click(); });
+socket.on('chatMessage', msg => appendMessage(msg));
 
-$('btnUsers').onclick = () => $('usersPanel').classList.toggle('hidden');
-function renderUsers() {
-  const panel = $('usersPanel'); panel.innerHTML = '';
-  const all = [];
-  if (state.me) all.push({ id: state.me.id, name: state.me.name, color: state.me.color, avatar: state.myAvatar, isMe: true });
-  for (const id in state.players) all.push({ id, ...state.players[id] });
-  for (const u of all) {
-    const row = document.createElement('div');
-    row.className = 'userRow' + (state.dmTo === u.id ? ' dm-active' : '');
-    const av = document.createElement('div'); av.className = 'avatar'; av.style.background = u.color;
-    if (u.avatar) { const img = document.createElement('img'); img.src = u.avatar; av.appendChild(img); }
-    else av.textContent = (u.name || '?')[0].toUpperCase();
-    const name = document.createElement('div'); name.className = 'userName'; name.textContent = u.name + (u.isMe ? ' (вы)' : '');
-    const dot = document.createElement('div'); dot.className = 'onlineDot';
-    row.append(av, name, dot);
-    if (u.isMe) {
-      const set = document.createElement('button'); set.className = 'callBtn'; set.textContent = '🖼'; set.title = 'Аватар';
-      set.onclick = e => { e.stopPropagation(); $('avatarInput').click(); };
-      row.appendChild(set);
-    } else {
-      const dm = document.createElement('button'); dm.className = 'callBtn'; dm.textContent = '💬'; dm.title = 'Личное';
-      dm.onclick = e => { e.stopPropagation(); openDM(u.id); };
-      row.appendChild(dm);
-      const call = document.createElement('button'); call.className = 'callBtn'; call.textContent = '📞'; call.title = 'Позвонить';
-      call.onclick = e => { e.stopPropagation(); startCallTo(u.id); };
-      row.appendChild(call);
-    }
-    panel.appendChild(row);
-  }
-}
-
-if (LS.get('theme', 'dark') === 'light') document.body.classList.add('light');
-$('btnTheme').textContent = document.body.classList.contains('light') ? '☀️' : '🌙';
-$('btnTheme').onclick = () => {
-  document.body.classList.toggle('light');
-  $('btnTheme').textContent = document.body.classList.contains('light') ? '☀️' : '🌙';
-  LS.set('theme', document.body.classList.contains('light') ? 'light' : 'dark');
-};
-
-let audioCtx;
-function getAudioCtx() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); return audioCtx; }
-function playPing(freq = 880, vol = 0.1) {
-  try {
-    const ac = getAudioCtx(); const o = ac.createOscillator(), g = ac.createGain();
-    o.connect(g); g.connect(ac.destination); o.frequency.value = freq; o.type = 'sine';
-    g.gain.setValueAtTime(0.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(vol, ac.currentTime + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + 0.15);
-    o.start(); o.stop(ac.currentTime + 0.16);
-  } catch {}
-}
-let ringtoneInterval = null;
-function startRingtone() {
-  if (ringtoneInterval) return;
-  const play = () => {
-    try {
-      const ac = getAudioCtx();
-      [660, 880].forEach((freq, i) => {
-        const o = ac.createOscillator(), g = ac.createGain();
-        o.connect(g); g.connect(ac.destination); o.frequency.value = freq; o.type = 'sine';
-        const t = ac.currentTime + i * 0.25;
-        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.15, t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
-        o.start(t); o.stop(t + 0.22);
-      });
-    } catch {}
-  };
-  play(); ringtoneInterval = setInterval(play, 1500);
-}
-function stopRingtone() { clearInterval(ringtoneInterval); ringtoneInterval = null; }
-function notify(msg) {
-  if (!('Notification' in window) || document.hasFocus()) return;
-  if (Notification.permission === 'granted') {
-    const body = msg.type === 'voice' ? '🎤 Голосовое' : msg.type === 'image' ? '🖼 Фото' : msg.type === 'file' ? `📄 ${msg.fileName}` : msg.encrypted ? '🔒 Зашифровано' : msg.text;
-    new Notification(msg.name + (msg.to ? ' (ЛС)' : ''), { body, tag: 'chat' });
-  }
-}
-if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
-
-let localStream = null, screenStream = null;
-const callPeers = new Map();
-let inCall = false;
-let pendingOffers = new Map();
+// ЗВОНКИ
+let localStream = null, peerConn = null;
 const videoGrid = $('videoGrid');
-const localVideo = document.createElement('video');
-localVideo.muted = true; localVideo.autoplay = true; localVideo.playsInline = true;
-function addLocalTile() {
-  if (document.getElementById('localTile')) return;
-  const tile = document.createElement('div'); tile.className = 'tile'; tile.id = 'localTile';
-  localVideo.style.width = '100%'; localVideo.style.height = '100%'; tile.appendChild(localVideo);
-  const l = document.createElement('div'); l.className = 'label'; l.textContent = 'Вы'; tile.appendChild(l);
-  videoGrid.appendChild(tile);
-}
+let isMuted = false;
+
 async function ensureLocalStream() {
   if (localStream) return;
-  localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-  localVideo.srcObject = localStream; addLocalTile();
-  localStream.getAudioTracks().forEach(t => t.enabled = false);
-  $('btnLocalVideo').classList.add('active'); $('btnStartCall').disabled = false; $('btnHangupAll').disabled = false;
-  $('btnMute').disabled = false; $('btnMute').textContent = '🔇 Микрофон выкл'; $('pttBtn').disabled = false;
+  try {
+    localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+    $('btnLocalVideo').classList.add('active');
+    $('btnStartCall').disabled = false;
+    $('btnMute').disabled = false;
+    $('btnHangupAll').disabled = false;
+  } catch(e) { alert('Разрешите доступ к камере!'); }
 }
+
 $('btnLocalVideo').onclick = async () => {
-  if (localStream) {
-    localStream.getVideoTracks().forEach(t => t.enabled = !t.enabled);
-    $('btnLocalVideo').classList.toggle('active', localStream.getVideoTracks()[0]?.enabled);
-  } else {
-    try { await ensureLocalStream(); } catch (err) { alert('Нет доступа: ' + err.message); }
+  await ensureLocalStream();
+  if (!document.getElementById('localTile')) {
+    const tile = document.createElement('div'); tile.className = 'video-tile'; tile.id = 'localTile';
+    const video = document.createElement('video'); video.autoplay = true; video.playsInline = true; video.muted = true;
+    video.srcObject = localStream;
+    tile.appendChild(video); tile.innerHTML += `<div class="label">Вы</div>`;
+    videoGrid.appendChild(tile);
   }
 };
-function toggleMute() {
+
+$('btnMute').onclick = () => {
   if (!localStream) return;
-  const tracks = localStream.getAudioTracks();
-  const nowEnabled = !tracks[0]?.enabled;
-  tracks.forEach(t => t.enabled = nowEnabled);
-  $('btnMute').textContent = nowEnabled ? '🎙 Микрофон вкл' : '🔇 Микрофон выкл';
-  $('btnMute').classList.toggle('active', nowEnabled);
-}
-$('btnMute').onclick = toggleMute; $('btnMute').disabled = true;
-let pttActive = false;
-function pttStart() {
-  if (!localStream || pttActive) return;
-  pttActive = true; localStream.getAudioTracks().forEach(t => t.enabled = true);
-  $('pttBtn').classList.add('talking'); $('pttBtn').textContent = '🔴 Говорите...';
-}
-function pttStop() {
-  if (!pttActive) return;
-  pttActive = false; localStream.getAudioTracks().forEach(t => t.enabled = false);
-  $('pttBtn').classList.remove('talking'); $('pttBtn').textContent = '🎤 Удерживайте для речи';
-}
-$('pttBtn').addEventListener('mousedown', pttStart); $('pttBtn').addEventListener('touchstart', e => { e.preventDefault(); pttStart(); });
-['mouseup', 'mouseleave', 'touchend', 'touchcancel'].forEach(evt => $('pttBtn').addEventListener(evt, pttStop));
-$('btnScreenShare').onclick = async () => {
-  if (screenStream) { stopScreenShare(); return; }
-  try {
-    screenStream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
-    const screenTrack = screenStream.getVideoTracks()[0]; screenTrack.onended = () => stopScreenShare();
-    for (const { pc } of callPeers.values()) {
-      const sender = pc.getSenders().find(s => s.track?.kind === 'video');
-      if (sender) await sender.replaceTrack(screenTrack);
-    }
-    localVideo.srcObject = screenStream;
-    $('btnScreenShare').classList.add('active'); $('btnScreenShare').textContent = '🛑 Остановить';
-    socket.emit('screenShareStarted');
-  } catch (err) { if (err.name !== 'AbortError') alert('Не удалось: ' + err.message); }
+  isMuted = !isMuted;
+  localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+  $('btnMute').classList.toggle('active', !isMuted);
+  $('btnMute').textContent = isMuted ? '🔇' : '🎤';
 };
-function stopScreenShare() {
-  if (!screenStream) return;
-  screenStream.getTracks().forEach(t => t.stop()); screenStream = null;
-  if (localStream) {
-    const camTrack = localStream.getVideoTracks()[0];
-    for (const { pc } of callPeers.values()) {
-      const sender = pc.getSenders().find(s => s.track?.kind === 'video');
-      if (sender && camTrack) sender.replaceTrack(camTrack);
-    }
-    localVideo.srcObject = localStream;
-  }
-  $('btnScreenShare').classList.remove('active'); $('btnScreenShare').textContent = '🖥 Экран';
-  socket.emit('screenShareStopped');
-}
-const shareNotice = $('shareNotice');
-socket.on('screenShareStarted', ({ id, name }) => { $('shareNoticeWho').textContent = name || 'Кто-то'; shareNotice.classList.remove('hidden'); });
-socket.on('screenShareStopped', ({ id }) => { shareNotice.classList.add('hidden'); });
+
 function createPeer(targetId) {
-  if (callPeers.has(targetId)) return callPeers.get(targetId).pc;
-  const pc = new RTCPeerConnection({ iceServers: [{ urls:'stun:stun.l.google.com:19302' }] });
-  const tile = document.createElement('div'); tile.className = 'tile'; tile.dataset.peer = targetId;
+  if (peerConn) peerConn.close();
+  peerConn = new RTCPeerConnection({
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' }
+    ]
+  });
+  const tile = document.createElement('div'); tile.className = 'video-tile';
   const video = document.createElement('video'); video.autoplay = true; video.playsInline = true;
-  video.style.width = '100%'; video.style.height = '100%'; video.style.objectFit = 'cover';
-  const label = document.createElement('div'); label.className = 'label'; label.textContent = state.players[targetId]?.name || 'Участник';
-  tile.append(video, label); videoGrid.appendChild(tile);
-  pc.onicecandidate = e => { if (e.candidate) socket.emit('webrtc-ice-candidate', { targetId, candidate: e.candidate }); };
-  pc.ontrack = e => { video.srcObject = e.streams[0]; label.textContent = state.players[targetId]?.name || 'Участник'; };
-  pc.onconnectionstatechange = () => { if (['failed','closed'].includes(pc.connectionState)) dropCallPeer(targetId); };
-  callPeers.set(targetId, { pc, videoEl: tile }); return pc;
+  tile.appendChild(video);
+  tile.innerHTML += `<div class="label">${state.players[targetId]?.name || 'Собеседник'}</div>`;
+  videoGrid.appendChild(tile);
+
+  localStream.getTracks().forEach(t => peerConn.addTrack(t, localStream));
+  peerConn.ontrack = e => { video.srcObject = e.streams[0]; video.play().catch(()=>{}); };
+  peerConn.onicecandidate = e => { if (e.candidate) socket.emit('webrtc-ice-candidate', { targetId, candidate: e.candidate }); };
+  return peerConn;
 }
-function dropCallPeer(targetId) {
-  const p = callPeers.get(targetId); if (!p) return;
-  try { p.pc.close(); } catch {}
-  p.videoEl?.remove(); callPeers.delete(targetId);
-}
-async function startCallTo(targetId) {
-  if (!localStream) await ensureLocalStream(); if (!localStream) return;
-  const pc = createPeer(targetId); localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-  const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
-  socket.emit('webrtc-offer', { targetId, sdp: offer });
-  inCall = true; $('btnHangupAll').disabled = false;
-}
+
 $('btnStartCall').onclick = async () => {
-  if (!localStream) await ensureLocalStream(); if (!localStream) return;
-  inCall = true; for (const id of Object.keys(state.players)) await startCallTo(id);
+  if (!localStream) await ensureLocalStream();
+  const target = Object.keys(state.players)[0];
+  if (!target) return alert('В комнате никого нет');
+  switchTab('call');
+  const pc = createPeer(target);
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  socket.emit('webrtc-offer', { targetId: target, sdp: offer });
+  $('btnStartCall').disabled = true;
 };
-function hangupAll() {
-  for (const id of [...callPeers.keys()]) dropCallPeer(id);
-  inCall = false; pendingOffers.clear(); $('btnHangupAll').disabled = true;
-  incomingCall.classList.add('hidden'); stopRingtone(); if (screenStream) stopScreenShare();
-}
-$('btnHangupAll').onclick = hangupAll;
-const incomingCall = $('incomingCall');
-socket.on('webrtc-offer', ({ fromId, sdp }) => {
-  if (!state.players[fromId]) return;
-  pendingOffers.set(fromId, sdp);
-  if (inCall) acceptOfferFrom(fromId, sdp);
-  else {
-    const caller = state.players[fromId];
-    $('incomingName').textContent = `📞 ${caller.name} звонит`;
-    incomingCall.classList.remove('hidden'); startRingtone();
-  }
-});
-async function acceptOfferFrom(fromId, sdp) {
-  if (callPeers.size >= 5) { socket.emit('webrtc-decline', { targetId: fromId }); return; }
-  if (!localStream) { try { await ensureLocalStream(); } catch { return; } }
-  const pc = createPeer(fromId); localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+
+$('btnHangupAll').onclick = () => {
+  if (peerConn) peerConn.close();
+  peerConn = null; videoGrid.innerHTML = '';
+  $('btnStartCall').disabled = false;
+  $('btnHangupAll').disabled = true;
+};
+
+socket.on('webrtc-offer', async ({ fromId, sdp }) => {
+  if (!localStream) await ensureLocalStream();
+  switchTab('call');
+  const pc = createPeer(fromId);
   await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-  const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
+  const ans = await pc.createAnswer();
+  await pc.setLocalDescription(ans);
   socket.emit('webrtc-answer', { targetId: fromId, sdp: ans });
-  inCall = true; $('btnHangupAll').disabled = false;
-}
-$('acceptCall').onclick = async () => {
-  incomingCall.classList.add('hidden'); stopRingtone();
-  for (const [id, sdp] of pendingOffers) await acceptOfferFrom(id, sdp);
-  pendingOffers.clear();
-};
-$('declineCall').onclick = () => {
-  for (const id of pendingOffers.keys()) socket.emit('webrtc-decline', { targetId: id });
-  pendingOffers.clear(); incomingCall.classList.add('hidden'); stopRingtone();
-};
-socket.on('webrtc-answer', async ({ fromId, sdp }) => {
-  const p = callPeers.get(fromId); if (!p) return;
-  try { await p.pc.setRemoteDescription(new RTCSessionDescription(sdp)); } catch {}
 });
-socket.on('webrtc-ice-candidate', async ({ fromId, candidate }) => {
-  const p = callPeers.get(fromId); if (!p || !candidate) return;
-  try { await p.pc.addIceCandidate(new RTCIceCandidate(candidate)); } catch {}
-});
-socket.on('webrtc-decline', ({ fromId }) => dropCallPeer(fromId));
-
-let unread = 0;
-const baseTitle = 'Game + TG Chat + E2E';
-document.addEventListener('visibilitychange', () => {
-  if (document.hasFocus()) { unread = 0; document.title = baseTitle; socket.emit('chatRead'); }
-});
-socket.on('chatMessage', msg => {
-  if (msg.from !== state.me?.id && !document.hasFocus()) {
-    if (msg.to && msg.to !== state.me?.id) return;
-    unread++; document.title = `(${unread}) ${baseTitle}`;
-  }
-});
-
-// PWA SW
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(e => console.warn('SW', e)));
-}
-// Push
-async function urlBase64ToUint8Array(b64) {
-  const padding = '='.repeat((4 - b64.length % 4) % 4);
-  const base64 = (b64 + padding).replace(/-/g, '+').replace(/_/g, '/');
-  const raw = atob(base64); const arr = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
-  return arr;
-}
-async function subscribePush() {
-  if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
-  try {
-    const perm = await Notification.requestPermission(); if (perm !== 'granted') return;
-    const reg = await navigator.serviceWorker.ready;
-    const { key } = await fetch('/vapid-public-key').then(r => r.json());
-    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) });
-    socket.emit('push-subscribe', { subscription: sub.toJSON(), away: !document.hasFocus() });
-  } catch (e) { console.warn('Push failed', e); }
-}
-setTimeout(subscribePush, 2000);
-function setAway(away) { socket.emit('away', { away }); if (!away && document.hasFocus()) socket.emit('chatRead'); }
-document.addEventListener('visibilitychange', () => setAway(document.hidden));
-window.addEventListener('blur', () => setAway(true)); window.addEventListener('focus', () => setAway(false));
-
-// Joystick
-const isTouchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-const joystick = document.getElementById('joystick'), joystickKnob = document.getElementById('joystickKnob');
-const joyState = { active: false, id: null };
-if (isTouchDevice && joystick) {
-  joystick.classList.add('active'); const R = 50;
-  joystick.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joyState.id = t.identifier; joyState.active = true; updateJoy(t); }, { passive: false });
-  joystick.addEventListener('touchmove', e => { if (!joyState.active) return; e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joyState.id) updateJoy(t); }, { passive: false });
-  ['touchend', 'touchcancel'].forEach(evt => joystick.addEventListener(evt, e => {
-    for (const t of e.changedTouches) if (t.identifier === joyState.id) {
-      joyState.active = false; joyState.id = null; joystickKnob.style.transform = 'translate(0,0)';
-      keys['w'] = keys['a'] = keys['s'] = keys['d'] = false;
-    }
-  }));
-  function updateJoy(t) {
-    const rect = joystick.getBoundingClientRect(), cx = rect.left + rect.width/2, cy = rect.top + rect.height/2;
-    let dx = t.clientX - cx, dy = t.clientY - cy; const dist = Math.hypot(dx, dy);
-    if (dist > R) { dx = dx/dist*R; dy = dy/dist*R; }
-    joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-    const th = 12; keys['a'] = dx < -th; keys['d'] = dx > th; keys['w'] = dy < -th; keys['s'] = dy > th;
-  }
-}
-let longPressTimer = null, longPressStart = null;
-messagesEl.addEventListener('touchstart', e => {
-  const msgEl = e.target.closest('.msg'); if (!msgEl) return;
-  const msg = state.messages[msgEl.dataset.id]; if (!msg) return;
-  const t = e.touches[0]; longPressStart = { x: t.clientX, y: t.clientY };
-  longPressTimer = setTimeout(() => { showContextMenu(t.clientX, t.clientY, msg); if (navigator.vibrate) navigator.vibrate(30); }, 500);
-}, { passive: true });
-messagesEl.addEventListener('touchmove', e => {
-  if (!longPressStart) return;
-  const t = e.touches[0];
-  if (Math.hypot(t.clientX - longPressStart.x, t.clientY - longPressStart.y) > 10) { clearTimeout(longPressTimer); longPressStart = null; }
-}, { passive: true });
-['touchend', 'touchcancel'].forEach(evt => messagesEl.addEventListener(evt, () => { clearTimeout(longPressTimer); longPressStart = null; }));
+socket.on('webrtc-answer', async ({ sdp }) => { if (peerConn) await peerConn.setRemoteDescription(new RTCSessionDescription(sdp)); });
+socket.on('webrtc-ice-candidate', async ({ candidate }) => { if (peerConn) await peerConn.addIceCandidate(new RTCIceCandidate(candidate)).catch(()=>{}); });
 </script>
 </body>
-</html>
+  </html>
